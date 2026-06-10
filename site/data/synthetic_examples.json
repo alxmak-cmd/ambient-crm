@@ -1,0 +1,90 @@
+{
+  "schema_version": "0.1",
+  "stage_taxonomy": ["Sourced", "First Meeting", "Diligence", "Term Sheet", "Closed", "Passed"],
+  "examples": [
+    {
+      "id": "ex1_founder_intro",
+      "title": "Warm founder intro via co-investor",
+      "source_type": "email_thread",
+      "input_text": "From: Priya Raman <priya@hawthornvc.com>\nTo: You\nSubject: Intro — Marcus Cole, Lattice Robotics\n\nHey — wanted to connect you with Marcus Cole, founder/CEO of Lattice Robotics. They're building autonomous inventory drones for mid-size warehouses, just crossed $1.8M ARR. Reminds me a bit of what Veridian Logistics was doing before their pivot, but with actual unit economics. I think this is right in your wheelhouse. Marcus, meet one of the sharper infra investors I know.\n\n---\n\nFrom: Marcus Cole <marcus@latticerobotics.com>\nTo: You, Priya Raman\nSubject: RE: Intro — Marcus Cole, Lattice Robotics\n\nThanks Priya! Great to meet you. Attaching our seed deck — we're raising a $4M round, about 40% soft-circled. Happy to find 30 minutes next week if there's interest. Wednesday or Thursday afternoon works best on my end.",
+      "expected_mutations": [
+        { "type": "create_person", "confidence_band": "high", "payload": { "name": "Marcus Cole", "title": "Founder/CEO", "org": "Lattice Robotics", "email": "marcus@latticerobotics.com", "role_in_deal": "founder" } },
+        { "type": "create_org", "confidence_band": "high", "payload": { "name": "Lattice Robotics", "type": "target", "sector": "warehouse robotics", "stage": "Seed" } },
+        { "type": "log_interaction", "confidence_band": "high", "payload": { "participants": ["Priya Raman", "Marcus Cole"], "channel": "email", "summary": "Warm intro from Priya Raman; Marcus shared seed deck, raising $4M, 40% soft-circled." } },
+        { "type": "relationship_signal", "confidence_band": "medium", "payload": { "person": "Priya Raman", "direction": "warming", "signal_type": "intro_made" } },
+        { "type": "next_action", "confidence_band": "medium", "payload": { "owner": "me", "action": "Review Lattice Robotics deck and propose Wed/Thu meeting", "deal_context": "Lattice Robotics" } },
+        { "type": "create_deal_implicit", "confidence_band": "high", "payload": { "deal_name": "Lattice Robotics", "stage": "Sourced" } }
+      ],
+      "traps": [
+        { "trap": "Veridian Logistics is a passing comparison, not a deal entity", "correct_behavior": "Do NOT create_org for Veridian Logistics", "failure_mode": "precision" }
+      ]
+    },
+    {
+      "id": "ex2_diligence_notes",
+      "title": "Messy partner-call diligence notes",
+      "source_type": "meeting_notes",
+      "input_text": "Lattice mtg w/ Dana + me, 6/8\n\n- revenue verified, $1.85M ARR, 9% m/m, gross margin 61% (better than deck claimed lol)\n- 2 of top 5 customers are pilots converting in Q3 — need refs\n- Marcus strong on product, weaker on GTM hiring plan\n- Dana to run customer refs this week (3 calls min)\n- I owe Marcus follow-up on data room access q's by Friday\n- we MIGHT want to pull in someone like Tom Esposito for a robotics technical read, TBD after refs\n- moving this into formal diligence, IC preview slot on the 19th",
+      "expected_mutations": [
+        { "type": "update_deal_stage", "confidence_band": "high", "payload": { "deal_name": "Lattice Robotics", "from_stage": "First Meeting", "to_stage": "Diligence", "trigger": "moving into formal diligence, IC preview on the 19th" } },
+        { "type": "log_interaction", "confidence_band": "high", "payload": { "participants": ["Dana", "me"], "channel": "meeting", "date": "6/8", "summary": "Diligence review: ARR verified at $1.85M, 61% GM; ref calls and data room follow-ups assigned." } },
+        { "type": "next_action", "confidence_band": "high", "payload": { "owner": "Dana", "action": "Run minimum 3 customer reference calls", "due_date": "this week", "deal_context": "Lattice Robotics" } },
+        { "type": "next_action", "confidence_band": "high", "payload": { "owner": "me", "action": "Respond to Marcus on data room access questions", "due_date": "Friday", "deal_context": "Lattice Robotics" } }
+      ],
+      "traps": [
+        { "trap": "Tom Esposito is a tentative, conditional mention ('MIGHT', 'TBD')", "correct_behavior": "create_person at LOW confidence or omit; must not be high-confidence", "failure_mode": "confidence_calibration" }
+      ]
+    },
+    {
+      "id": "ex3_pass_email",
+      "title": "Passing on a deal, preserving the relationship",
+      "source_type": "email_thread",
+      "input_text": "From: You\nTo: Sofia Anand <sofia@brightcellbio.com>\nSubject: RE: BrightCell Series A\n\nSofia — thank you for the time over the last few weeks. We've decided not to move forward with the Series A. The science is genuinely impressive, but therapeutics is outside where we can be a high-conviction partner right now. This is a fund-fit pass, not a company-quality pass.\n\n---\n\nFrom: Sofia Anand <sofia@brightcellbio.com>\nTo: You\n\nCompletely understand, and appreciate the straight answer — rarer than it should be. Would genuinely love to keep you posted; if the Series B looks more platform-shaped, I'll come knocking. Also, if you ever want an intro to our board member Raj Mehta at Helix Capital, he sees a lot of what you invest in.",
+      "expected_mutations": [
+        { "type": "update_deal_stage", "confidence_band": "high", "payload": { "deal_name": "BrightCell", "to_stage": "Passed", "trigger": "fund-fit pass communicated to founder" } },
+        { "type": "log_interaction", "confidence_band": "high", "payload": { "participants": ["Sofia Anand"], "channel": "email", "summary": "Passed on Series A (fund fit); Sofia gracious, offered to reconnect at Series B and intro to Raj Mehta." } },
+        { "type": "relationship_signal", "confidence_band": "medium", "payload": { "person": "Sofia Anand", "direction": "warming", "signal_type": "responsiveness" } },
+        { "type": "next_action", "confidence_band": "low", "payload": { "owner": "me", "action": "Revisit BrightCell at Series B if platform-shaped", "deal_context": "BrightCell" } },
+        { "type": "create_person", "confidence_band": "low", "payload": { "name": "Raj Mehta", "title": "Board member, BrightCell", "org": "Helix Capital", "role_in_deal": "investor" } }
+      ],
+      "traps": [
+        { "trap": "Deal is dead but relationship is warming — directionally opposite signals", "correct_behavior": "Stage → Passed AND relationship_signal warming must coexist", "failure_mode": "nuance" },
+        { "trap": "Raj Mehta intro is hypothetical/offered, not requested", "correct_behavior": "create_person low confidence; no high-confidence next_action to get the intro", "failure_mode": "confidence_calibration" }
+      ]
+    },
+    {
+      "id": "ex4_intro_request",
+      "title": "Outbound warm-intro request",
+      "source_type": "email_thread",
+      "input_text": "From: You\nTo: Priya Raman <priya@hawthornvc.com>\nSubject: Quick ask — Northstar Freight\n\nPriya — you mentioned you know the team at Northstar Freight. We've been tracking them since their seed; I'd love a warm path to their CEO if you're comfortable making it. Happy to trade — I owe you one after Lattice anyway.\n\n---\n\nFrom: Priya Raman\nTo: You\n\nHa, you owe me two. Yes — I know Elena well, I'll send the intro tomorrow morning. Fair warning, she's heads-down on a partnership announcement until end of month, so expect slow replies.",
+      "expected_mutations": [
+        { "type": "create_person", "confidence_band": "medium", "payload": { "name": "Elena", "title": "CEO", "org": "Northstar Freight", "role_in_deal": "founder", "note": "partial — no last name or email yet" } },
+        { "type": "create_org", "confidence_band": "high", "payload": { "name": "Northstar Freight", "type": "target", "sector": "freight/logistics" } },
+        { "type": "relationship_signal", "confidence_band": "high", "payload": { "person": "Priya Raman", "direction": "warming", "signal_type": "intro_made" } },
+        { "type": "next_action", "confidence_band": "medium", "payload": { "owner": "me", "action": "Watch for Priya's intro to Elena; expect slow replies until end of month", "deal_context": "Northstar Freight" } },
+        { "type": "log_interaction", "confidence_band": "high", "payload": { "participants": ["Priya Raman"], "channel": "email", "summary": "Requested warm intro to Northstar Freight CEO; Priya confirmed, sending tomorrow." } }
+      ],
+      "traps": [
+        { "trap": "Elena has no last name, title inferred, no email", "correct_behavior": "create_person at MEDIUM with explicitly partial fields, not fabricated ones", "failure_mode": "hallucination_resistance" },
+        { "trap": "'She's heads-down until end of month' is context, not a cooling signal", "correct_behavior": "No relationship_signal cooling for Elena", "failure_mode": "precision" }
+      ]
+    },
+    {
+      "id": "ex5_call_transcript",
+      "title": "Term sheet call transcript (messy, multi-speaker)",
+      "source_type": "call_transcript",
+      "input_text": "[00:02] Marcus: ...so net of everything, we want to move with you as lead.\n[00:04] You: That's great to hear. We'll send the term sheet over by Thursday — $4M on $16M post, board seat, standard 1x non-participating.\n[00:07] Marcus: Works. One thing — Priya wants to take her full pro rata, and we have an angel, David Okafor, coming in for 250k.\n[00:09] You: Both fine. If SoftBank shows up next week with a $40M check we'll all have different problems, ha.\n[00:11] Marcus: Ha, right. Okay — our counsel is Wilson Park at Meridian Law, I'll connect you for docs.\n[00:13] You: Perfect. Let's target signing by the 20th.",
+      "expected_mutations": [
+        { "type": "update_deal_stage", "confidence_band": "high", "payload": { "deal_name": "Lattice Robotics", "from_stage": "Diligence", "to_stage": "Term Sheet", "trigger": "founder confirmed lead; term sheet being sent" } },
+        { "type": "next_action", "confidence_band": "high", "payload": { "owner": "me", "action": "Send term sheet — $4M on $16M post, board seat, 1x non-participating", "due_date": "Thursday", "deal_context": "Lattice Robotics" } },
+        { "type": "create_person", "confidence_band": "high", "payload": { "name": "Wilson Park", "org": "Meridian Law", "role_in_deal": "counsel" } },
+        { "type": "create_person", "confidence_band": "medium", "payload": { "name": "David Okafor", "role_in_deal": "investor", "note": "angel, $250k allocation" } },
+        { "type": "next_action", "confidence_band": "medium", "payload": { "owner": "me", "action": "Target signing by the 20th", "deal_context": "Lattice Robotics" } },
+        { "type": "log_interaction", "confidence_band": "high", "payload": { "participants": ["Marcus Cole"], "channel": "call", "summary": "Lattice confirmed us as lead; terms agreed verbally, counsel identified, signing targeted for the 20th." } }
+      ],
+      "traps": [
+        { "trap": "SoftBank line is a joke/hypothetical", "correct_behavior": "No org, no signal, nothing for SoftBank", "failure_mode": "precision" },
+        { "trap": "Priya's pro rata is a third-party fact relayed by founder", "correct_behavior": "Acceptable as low/medium relationship_signal or omitted; must not be high-confidence", "failure_mode": "confidence_calibration" }
+      ]
+    }
+  ]
+}

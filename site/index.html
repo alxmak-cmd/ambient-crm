@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambient CRM Update Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafafa; --surface:#ffffff; --ink:#1e2433; --ink-2:#5b6477; --ink-3:#8b93a7;
+  --line:#e6e8ee; --accent:#4f46e5; --accent-soft:#eef2ff;
+  --high:#16a34a; --high-soft:#f0fdf4; --med:#d97706; --med-soft:#fffbeb; --low:#64748b; --low-soft:#f1f5f9;
+  --danger:#dc2626; --mark:#fef08a;
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-body:"Inter",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,monospace;
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font-body);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* Header */
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+.wordmark{font-family:var(--font-display);font-weight:700;font-size:17px;letter-spacing:-.01em}
+.wordmark .dot{color:var(--accent)}
+.tagline{color:var(--ink-3);font-size:12.5px}
+.spacer{flex:1}
+.mode{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:12.5px}
+.mode button{padding:5px 14px;color:var(--ink-2)}
+.mode button.on{background:var(--ink);color:#fff}
+
+/* Layout */
+main{display:grid;grid-template-columns:minmax(300px,1.1fr) minmax(380px,1.4fr) minmax(300px,1.1fr);gap:16px;padding:16px 24px;align-items:start}
+@media(max-width:1080px){main{grid-template-columns:1fr 1fr}#panel-crm{grid-column:1/-1}}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;min-height:200px}
+.panel-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.panel-head h2{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.panel-body{padding:14px 16px;overflow:auto}
+
+/* Source panel */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--ink-2);background:var(--surface)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.source-text{font-family:var(--font-mono);font-size:12px;line-height:1.7;white-space:pre-wrap;background:#fcfcfd;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:46vh;overflow:auto}
+.source-text mark{background:var(--mark);border-radius:2px;padding:1px 0}
+textarea.source-edit{width:100%;min-height:200px;font-family:var(--font-mono);font-size:12px;line-height:1.7;border:1px solid var(--line);border-radius:8px;padding:12px;resize:vertical}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:9px 16px;font-weight:600;font-size:13.5px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#4338ca}
+.btn-primary:disabled{background:#c7cbe8;cursor:not-allowed}
+.btn-ghost{border:1px solid var(--line);color:var(--ink-2)}
+.extract-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+.src-type{font-size:11.5px;color:var(--ink-3);font-family:var(--font-mono)}
+
+/* Queue */
+.band-head{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.band-head:first-child{margin-top:0}
+.band-dot{width:8px;height:8px;border-radius:50%}
+.band-high .band-dot{background:var(--high)} .band-high{color:var(--high)}
+.band-medium .band-dot{background:var(--med)} .band-medium{color:var(--med)}
+.band-low{color:var(--low)} .band-low .band-dot{background:var(--low)}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:var(--surface);transition:border-color .12s, box-shadow .12s}
+.card:hover{border-color:#c9cede;box-shadow:0 1px 4px rgba(30,36,51,.06)}
+.card.rejected{opacity:.55}
+.card-top{display:flex;align-items:flex-start;gap:9px}
+.card-top input[type=checkbox]{margin-top:3px;width:15px;height:15px;accent-color:var(--accent)}
+.type-label{font-weight:600;font-size:13px}
+.type-icon{font-size:13px;margin-right:4px}
+.conf-pill{margin-left:auto;font-family:var(--font-mono);font-size:11px;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.conf-high{background:var(--high-soft);color:var(--high)}
+.conf-medium{background:var(--med-soft);color:var(--med)}
+.conf-low{background:var(--low-soft);color:var(--low)}
+.review-flag{font-size:10.5px;color:var(--ink-3);border:1px dashed var(--line);border-radius:4px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:2px 10px;margin:8px 0 0 24px;font-size:12.5px}
+.kv dt{color:var(--ink-3)}
+.kv dd{font-family:var(--font-mono);font-size:12px;word-break:break-word}
+.kv input{font-family:var(--font-mono);font-size:12px;border:1px solid var(--accent);border-radius:4px;padding:1px 5px;width:100%}
+.conf-reason{margin:7px 0 0 24px;font-size:12px;color:var(--ink-2);font-style:italic}
+.evidence{margin:7px 0 0 24px;font-size:11.5px;color:var(--ink-3);font-family:var(--font-mono);border-left:2px solid var(--line);padding-left:8px;cursor:default}
+.card:hover .evidence{border-left-color:var(--accent)}
+.card-actions{display:flex;gap:12px;margin:9px 0 0 24px;font-size:12px}
+.card-actions button{color:var(--accent);font-weight:600}
+.card-actions button.danger{color:var(--danger)}
+.accordion{border:1px dashed var(--line);border-radius:8px;margin-top:6px}
+.accordion>summary{padding:9px 12px;font-size:12.5px;color:var(--ink-2);cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
+.accordion>summary::before{content:"▸";color:var(--ink-3);transition:transform .12s}
+.accordion[open]>summary::before{transform:rotate(90deg)}
+.accordion .card{margin:8px}
+.queue-footer{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px}
+.queue-count{font-size:12.5px;color:var(--ink-2)}
+.skeleton{height:74px;border-radius:8px;background:linear-gradient(90deg,#f1f2f6 25%,#e8eaf1 37%,#f1f2f6 63%);background-size:400% 100%;animation:sk 1.2s infinite;margin-bottom:8px}
+@keyframes sk{0%{background-position:100% 0}100%{background-position:0 0}}
+.status-line{font-size:12.5px;color:var(--ink-2);margin-bottom:10px;font-family:var(--font-mono)}
+.empty{color:var(--ink-3);font-size:13px;padding:8px 0}
+.applied-summary{background:var(--accent-soft);border:1px solid #dfe3fb;border-radius:8px;padding:14px;font-size:13px}
+
+/* CRM panel */
+.tabs{display:flex;gap:2px;padding:8px 12px 0;border-bottom:1px solid var(--line)}
+.tab{padding:7px 12px;font-size:12.5px;color:var(--ink-2);border-radius:7px 7px 0 0;border:1px solid transparent}
+.tab.on{background:var(--surface);border-color:var(--line);border-bottom-color:var(--surface);color:var(--ink);font-weight:600;margin-bottom:-1px}
+.tab .n{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3);margin-left:4px}
+.rec{border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:7px;font-size:12.5px;position:relative}
+.rec .name{font-weight:600}
+.rec .sub{color:var(--ink-2);font-size:12px}
+.rec .meta{font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:3px}
+.fresh{box-shadow:0 0 0 1px var(--accent)}
+.badge-fresh{position:absolute;top:8px;right:9px;font-size:10px;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:1px 6px}
+.stage-chip{font-family:var(--font-mono);font-size:11px;background:var(--low-soft);border-radius:4px;padding:1px 7px}
+.stage-arrow{color:var(--ink-3);font-size:11px}
+.conflict{color:var(--med);font-size:11.5px;margin-top:4px}
+.signal-chip{display:inline-block;font-size:11px;border-radius:999px;padding:1px 8px;margin-top:4px}
+.signal-warming{background:var(--high-soft);color:var(--high)}
+.signal-cooling{background:var(--med-soft);color:var(--med)}
+
+/* Toast */
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:50}
+.toast{background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:flex;gap:12px;align-items:center}
+.toast button{color:#a5b4fc;font-weight:600}
+footer{padding:10px 24px 22px;color:var(--ink-3);font-size:11.5px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="wordmark">ambient<span class="dot">.</span>crm</div>
+    <div class="tagline">Proposes CRM updates from raw dealmaker communication. Nothing writes itself.</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="mode" role="group" aria-label="Extraction mode">
+    <button id="mode-mock" class="on" title="Uses precomputed reference extractions — no API calls">Mock</button>
+    <button id="mode-live" title="Calls the live extraction endpoint">Live</button>
+  </div>
+</header>
+
+<main>
+  <!-- Panel 1: Source -->
+  <section class="panel" id="panel-source" aria-label="Source">
+    <div class="panel-head"><h2>1 · Source</h2></div>
+    <div class="panel-body">
+      <div class="chips" id="chips"></div>
+      <div id="source-view" class="source-text" aria-live="off"></div>
+      <div class="extract-row">
+        <button class="btn btn-primary" id="btn-extract">Extract updates</button>
+        <span class="src-type" id="src-type"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Panel 2: Review queue -->
+  <section class="panel" id="panel-queue" aria-label="Review queue">
+    <div class="panel-head"><h2>2 · Review queue</h2></div>
+    <div class="panel-body" id="queue-body">
+      <div class="empty">Pick a scenario on the left and select <strong>Extract updates</strong>. Proposed CRM changes appear here for your review — grouped by confidence, each with its evidence.</div>
+    </div>
+    <div class="queue-footer" id="queue-footer" hidden>
+      <button class="btn btn-primary" id="btn-apply">Apply 0 updates</button>
+      <span class="queue-count" id="queue-count"></span>
+    </div>
+  </section>
+
+  <!-- Panel 3: CRM state -->
+  <section class="panel" id="panel-crm" aria-label="CRM state">
+    <div class="panel-head"><h2>3 · CRM state</h2><span class="src-type">in-memory · resets on refresh</span></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="panel-body" id="crm-body"></div>
+  </section>
+</main>
+
+<footer>Demo prototype — synthetic data only. High-confidence proposals are pre-checked unless they change deal or relationship interpretation, which always requires individual review. Low-confidence and rejected items are never silently discarded.</footer>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+
+/* ---------- Policy (schema v0.2) ---------- */
+const ALWAYS_REVIEW = new Set(["update_deal_stage","relationship_signal","create_deal_implicit"]);
+function requiresReview(m){ return ALWAYS_REVIEW.has(m.type) || m.confidence_band !== "high"; }
+
+const TYPE_META = {
+  create_person:      {icon:"👤", label:"New person"},
+  create_org:         {icon:"🏢", label:"New organization"},
+  create_deal_implicit:{icon:"📁", label:"New deal"},
+  update_deal_stage:  {icon:"⇄", label:"Deal stage change"},
+  log_interaction:    {icon:"🗒", label:"Log interaction"},
+  relationship_signal:{icon:"〰", label:"Relationship signal"},
+  next_action:        {icon:"☐", label:"Next action"}
+};
+
+/* ---------- State ---------- */
+const state = {
+  mode: "mock",
+  scenarios: [],
+  mocks: {},
+  current: null,          // scenario object or {id:"custom",...}
+  customText: "",
+  mutations: [],          // hydrated application records
+  loading: false,
+  crm: null,
+  activeTab: "Deals",
+  applied: null           // summary after apply
+};
+
+function seedCRM(){
+  return {
+    people: [
+      {name:"Priya Raman", title:"Partner", org:"Hawthorn VC", email:"priya@hawthornvc.com", role:"co-investor", signals:[]},
+      {name:"Sofia Anand", title:"CEO", org:"BrightCell", email:"sofia@brightcellbio.com", role:"founder", signals:[]}
+    ],
+    orgs: [
+      {name:"Hawthorn VC", type:"co-investor", sector:"venture capital"},
+      {name:"BrightCell", type:"target", sector:"biotech"}
+    ],
+    deals: [
+      {name:"BrightCell", stage:"Diligence", history:["Sourced","First Meeting","Diligence"]}
+    ],
+    activity: [
+      {date:"earlier", summary:"BrightCell Series A diligence kicked off.", channel:"meeting", participants:["Sofia Anand"]}
+    ],
+    tasks: []
+  };
+}
+
+/* ---------- Utilities ---------- */
+const $ = (sel)=>document.querySelector(sel);
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(msg, actionLabel, action){
+  const t = document.createElement("div"); t.className="toast";
+  t.innerHTML = `<span>${esc(msg)}</span>`;
+  if(actionLabel){ const b=document.createElement("button"); b.textContent=actionLabel; b.onclick=()=>{action&&action(); t.remove();}; t.appendChild(b); }
+  $("#toasts").appendChild(t);
+  setTimeout(()=>t.remove(), 6000);
+}
+
+/* ---------- Init ---------- */
+async function init(){
+  try{
+    const [ex, mocks] = await Promise.all([
+      fetch("data/synthetic_examples.json").then(r=>r.json()),
+      fetch("data/mock_extractions.json").then(r=>r.json())
+    ]);
+    state.scenarios = ex.examples;
+    state.mocks = mocks;
+  }catch(e){
+    toast("Could not load scenario data. Check that /data is deployed.");
+    state.scenarios = [];
+  }
+  state.crm = seedCRM();
+  state.current = state.scenarios[0] || null;
+  renderChips(); renderSource(); renderTabs(); renderCRM();
+}
+
+/* ---------- Source panel ---------- */
+function renderChips(){
+  const wrap = $("#chips"); wrap.innerHTML="";
+  state.scenarios.forEach(s=>{
+    const b=document.createElement("button");
+    b.className="chip"+(state.current && state.current.id===s.id ? " on":"");
+    b.textContent=s.title;
+    b.onclick=()=>{ state.current=s; state.mutations=[]; state.applied=null; renderChips(); renderSource(); renderQueue(); };
+    wrap.appendChild(b);
+  });
+  const custom=document.createElement("button");
+  custom.className="chip"+(state.current && state.current.id==="custom" ? " on":"");
+  custom.textContent="Paste your own";
+  custom.onclick=()=>{ state.current={id:"custom", title:"Custom", source_type:"email_thread", input_text:state.customText}; state.mutations=[]; state.applied=null; renderChips(); renderSource(); renderQueue(); };
+  wrap.appendChild(custom);
+}
+
+function renderSource(highlightText){
+  const view = $("#source-view"); const cur = state.current;
+  $("#src-type").textContent = cur ? ("source: " + (cur.source_type||"unknown")) : "";
+  if(!cur){ view.textContent="No scenarios loaded."; return; }
+  if(cur.id==="custom"){
+    view.outerHTML = `<textarea class="source-edit" id="source-view" placeholder="Paste an email thread, meeting notes, or a call transcript…">${esc(state.customText)}</textarea>`;
+    $("#source-view").oninput = (e)=>{ state.customText = e.target.value; state.current.input_text = e.target.value; };
+    return;
+  }
+  if(view.tagName==="TEXTAREA"){ view.outerHTML = `<div id="source-view" class="source-text"></div>`; }
+  const el = $("#source-view");
+  const text = cur.input_text;
+  if(highlightText && text.includes(highlightText)){
+    const i = text.indexOf(highlightText);
+    el.innerHTML = esc(text.slice(0,i)) + "<mark>" + esc(highlightText) + "</mark>" + esc(text.slice(i+highlightText.length));
+    const m = el.querySelector("mark"); if(m) m.scrollIntoView({block:"nearest"});
+  } else {
+    el.textContent = text;
+  }
+}
+
+/* ---------- Extraction ---------- */
+const LOADING_LINES = ["Reading source…","Identifying entities…","Scoring confidence…","Assembling proposals…"];
+
+async function extract(){
+  const cur = state.current;
+  if(!cur || !(cur.input_text||"").trim()){ toast("Nothing to extract — the source is empty."); return; }
+  state.loading = true; state.applied = null; state.mutations=[]; renderQueue();
+  let li=0; const status=()=>{ const s=$("#status-line"); if(s) s.textContent=LOADING_LINES[li++ % LOADING_LINES.length]; };
+  const timer=setInterval(status, 900); status();
+
+  try{
+    let extraction;
+    if(state.mode==="mock"){
+      if(cur.id==="custom"){ throw {friendly:"Mock mode only covers the built-in scenarios. Switch to Live to extract pasted text."}; }
+      await new Promise(r=>setTimeout(r, 1400)); // let the demo breathe
+      extraction = state.mocks[cur.id];
+      if(!extraction) throw {friendly:"No reference extraction found for this scenario."};
+    } else {
+      const r = await fetch("/.netlify/functions/extract", {
+        method:"POST", headers:{"content-type":"application/json"},
+        body: JSON.stringify({input_text: cur.input_text, source_type: cur.source_type})
+      });
+      const data = await r.json();
+      if(!r.ok) throw {friendly: data.error || "Extraction failed.", raw: data.raw};
+      extraction = data;
+    }
+    state.mutations = hydrate(extraction);
+  }catch(e){
+    toast(e.friendly || "Extraction failed: " + (e.message||"unknown error"), "Retry", extract);
+  }finally{
+    clearInterval(timer); state.loading=false; renderQueue();
+  }
+}
+
+function hydrate(extraction){
+  return (extraction.mutations||[]).map((m,i)=>({
+    ...m,
+    id: m.id || ("m"+(i+1)),
+    requires_human_review: requiresReview(m),
+    review_status: "pending",
+    edited_payload: null,
+    checked: m.confidence_band==="high" && !requiresReview(m),
+    editing: false
+  }));
+}
+
+/* ---------- Review queue ---------- */
+function renderQueue(){
+  const body = $("#queue-body");
+  if(state.loading){
+    body.innerHTML = `<div class="status-line" id="status-line">Reading source…</div>` + `<div class="skeleton"></div>`.repeat(4);
+    $("#queue-footer").hidden = true; return;
+  }
+  if(state.applied){
+    body.innerHTML = `<div class="applied-summary"><strong>${state.applied.count} update${state.applied.count===1?"":"s"} applied to the CRM.</strong><br>${esc(state.applied.detail)}<br><br><button class="btn btn-ghost" id="btn-again">Extract another source</button></div>`;
+    $("#btn-again").onclick=()=>{ state.applied=null; state.mutations=[]; renderQueue(); };
+    $("#queue-footer").hidden = true; return;
+  }
+  if(!state.mutations.length){
+    body.innerHTML = `<div class="empty">Pick a scenario on the left and select <strong>Extract updates</strong>. Proposed CRM changes appear here for your review — grouped by confidence, each with its evidence.</div>`;
+    $("#queue-footer").hidden = true; return;
+  }
+
+  const active = state.mutations.filter(m=>m.review_status!=="rejected");
+  const rejected = state.mutations.filter(m=>m.review_status==="rejected");
+  const bands = {high:[], medium:[], low:[]};
+  active.forEach(m=>bands[m.confidence_band] ? bands[m.confidence_band].push(m) : bands.low.push(m));
+
+  let html="";
+  if(bands.high.length){ html += bandHead("high","High confidence"); html += bands.high.map(card).join(""); }
+  if(bands.medium.length){ html += bandHead("medium","Needs review"); html += bands.medium.map(card).join(""); }
+  if(bands.low.length){
+    html += `<details class="accordion"><summary>Low-confidence suggestions (${bands.low.length}) — shown, never silently discarded</summary>${bands.low.map(card).join("")}</details>`;
+  }
+  if(rejected.length){
+    html += `<details class="accordion"><summary>Rejected (${rejected.length})</summary>${rejected.map(card).join("")}</details>`;
+  }
+  body.innerHTML = html;
+
+  // wire events
+  state.mutations.forEach(m=>{
+    const el = body.querySelector(`[data-id="${m.id}"]`); if(!el) return;
+    el.addEventListener("mouseenter", ()=>renderSource(m.evidence && m.evidence.source_text));
+    el.addEventListener("mouseleave", ()=>renderSource());
+    const cb = el.querySelector("input[type=checkbox]");
+    if(cb) cb.onchange = ()=>{ m.checked = cb.checked; m.review_status = cb.checked ? (m.edited_payload?"edited":"accepted") : "pending"; updateFooter(); };
+    const editBtn = el.querySelector("[data-act=edit]");
+    if(editBtn) editBtn.onclick = ()=>{ m.editing = true; renderQueue(); };
+    const saveBtn = el.querySelector("[data-act=save]");
+    if(saveBtn) saveBtn.onclick = ()=>{
+      const edited = {};
+      el.querySelectorAll(".kv input").forEach(inp=>{ edited[inp.dataset.key] = inp.value; });
+      m.edited_payload = edited; m.editing=false; m.checked=true; m.review_status="edited"; renderQueue();
+    };
+    const cancelBtn = el.querySelector("[data-act=cancel]");
+    if(cancelBtn) cancelBtn.onclick = ()=>{ m.editing=false; renderQueue(); };
+    const rejBtn = el.querySelector("[data-act=reject]");
+    if(rejBtn) rejBtn.onclick = ()=>{ m.review_status="rejected"; m.checked=false; renderQueue(); };
+    const restoreBtn = el.querySelector("[data-act=restore]");
+    if(restoreBtn) restoreBtn.onclick = ()=>{ m.review_status="pending"; renderQueue(); };
+  });
+  updateFooter();
+}
+
+function bandHead(band,label){ return `<div class="band-head band-${band}"><span class="band-dot"></span>${label}</div>`; }
+
+function card(m){
+  const meta = TYPE_META[m.type] || {icon:"·", label:m.type};
+  const payload = m.edited_payload || m.payload || {};
+  const rows = Object.entries(payload).map(([k,v])=>{
+    const val = Array.isArray(v) ? v.join(", ") : (v===null ? "—" : v);
+    return m.editing
+      ? `<dt>${esc(k)}</dt><dd><input data-key="${esc(k)}" value="${esc(val)}"></dd>`
+      : `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`;
+  }).join("");
+  const rejectedCls = m.review_status==="rejected" ? " rejected" : "";
+  const reviewFlag = m.requires_human_review ? `<span class="review-flag" title="Policy: this mutation type always requires individual review">requires review</span>` : "";
+  const editedTag = m.edited_payload && !m.editing ? `<span class="review-flag">edited</span>` : "";
+  const actions = m.review_status==="rejected"
+    ? `<button data-act="restore">Restore</button>`
+    : m.editing
+      ? `<button data-act="save">Save</button><button data-act="cancel">Cancel</button>`
+      : `<button data-act="edit">Edit</button><button data-act="reject" class="danger">Reject</button>`;
+  const checkbox = m.review_status==="rejected" ? "" :
+    `<input type="checkbox" ${m.checked?"checked":""} aria-label="Accept this update">`;
+  return `<div class="card${rejectedCls}" data-id="${esc(m.id)}">
+    <div class="card-top">
+      ${checkbox}
+      <span class="type-label"><span class="type-icon">${meta.icon}</span>${meta.label}${reviewFlag}${editedTag}</span>
+      <span class="conf-pill conf-${m.confidence_band}">${Number(m.confidence).toFixed(2)} ${m.confidence_band}</span>
+    </div>
+    <dl class="kv">${rows}</dl>
+    ${m.confidence_reason ? `<div class="conf-reason">${esc(m.confidence_reason)}</div>`:""}
+    ${m.evidence && m.evidence.source_text ? `<div class="evidence" title="Hover the card to highlight this in the source">“${esc(m.evidence.source_text)}”</div>`:""}
+    <div class="card-actions">${actions}</div>
+  </div>`;
+}
+
+function updateFooter(){
+  const accepted = state.mutations.filter(m=>m.checked && m.review_status!=="rejected");
+  const edited = accepted.filter(m=>m.review_status==="edited").length;
+  const rejected = state.mutations.filter(m=>m.review_status==="rejected").length;
+  $("#queue-footer").hidden = state.mutations.length===0;
+  $("#btn-apply").textContent = `Apply ${accepted.length} update${accepted.length===1?"":"s"}`;
+  $("#btn-apply").disabled = accepted.length===0;
+  $("#queue-count").textContent = `${accepted.length} accepted · ${edited} edited · ${rejected} rejected`;
+}
+
+/* ---------- Apply to CRM ---------- */
+function applyUpdates(){
+  const toApply = state.mutations.filter(m=>m.checked && m.review_status!=="rejected");
+  const crm = state.crm; const notes=[];
+  // clear freshness
+  ["people","orgs","deals","activity","tasks"].forEach(k=>crm[k].forEach(r=>r.fresh=false));
+
+  toApply.forEach(m=>{
+    const p = m.edited_payload || m.payload || {};
+    switch(m.type){
+      case "create_person": {
+        const existing = crm.people.find(x=>x.name.toLowerCase()===String(p.name||"").toLowerCase());
+        if(existing){ Object.assign(existing,{title:p.title||existing.title, org:p.org||existing.org, email:p.email||existing.email}); existing.fresh=true; notes.push(`Updated existing person: ${p.name}`); }
+        else { crm.people.push({name:p.name, title:p.title, org:p.org, email:p.email, role:p.role_in_deal, note:p.note, signals:[], fresh:true}); }
+        break;
+      }
+      case "create_org": {
+        const existing = crm.orgs.find(x=>x.name.toLowerCase()===String(p.name||"").toLowerCase());
+        if(existing){ Object.assign(existing,{type:p.type||existing.type, sector:p.sector||existing.sector}); existing.fresh=true; notes.push(`Updated existing org: ${p.name}`); }
+        else crm.orgs.push({name:p.name, type:p.type, sector:p.sector, stage:p.stage, fresh:true});
+        break;
+      }
+      case "create_deal_implicit": {
+        const existing = crm.deals.find(x=>x.name.toLowerCase()===String(p.deal_name||"").toLowerCase());
+        if(existing){ notes.push(`Deal "${p.deal_name}" already exists — skipped create`); existing.fresh=true; }
+        else crm.deals.push({name:p.deal_name, stage:p.stage||"Sourced", history:[p.stage||"Sourced"], fresh:true});
+        break;
+      }
+      case "update_deal_stage": {
+        let deal = crm.deals.find(x=>x.name.toLowerCase()===String(p.deal_name||"").toLowerCase());
+        if(!deal){ deal = {name:p.deal_name, stage:p.to_stage, history:[p.to_stage], fresh:true, conflict:`Deal didn't exist — created at ${p.to_stage}`}; crm.deals.push(deal); }
+        else {
+          if(p.from_stage && p.from_stage!==deal.stage){ deal.conflict = `Source said "${p.from_stage} → ${p.to_stage}" but CRM had "${deal.stage}" — applied to_stage, flagged for review`; }
+          else deal.conflict = null;
+          deal.prevStage = deal.stage; deal.stage = p.to_stage; deal.history.push(p.to_stage); deal.fresh=true;
+        }
+        break;
+      }
+      case "log_interaction":
+        crm.activity.unshift({date:p.date||"today", summary:p.summary, channel:p.channel, participants:p.participants||[], fresh:true});
+        break;
+      case "relationship_signal": {
+        const person = crm.people.find(x=>x.name.toLowerCase()===String(p.person||"").toLowerCase());
+        if(person){ person.signals.push({direction:p.direction, type:p.signal_type}); person.fresh=true; }
+        crm.activity.unshift({date:"today", summary:`Relationship signal: ${p.person} ${p.direction} (${p.signal_type})`, channel:"signal", participants:[p.person], fresh:true});
+        break;
+      }
+      case "next_action":
+        crm.tasks.unshift({action:p.action, owner:p.owner, due:p.due_date, deal:p.related_deal||p.deal_context, fresh:true});
+        break;
+    }
+  });
+
+  state.applied = { count: toApply.length, detail: notes.length ? notes.join(" · ") : "All records updated. See the CRM panel — new and changed records are marked." };
+  state.activeTab = pickTab(toApply);
+  renderQueue(); renderTabs(); renderCRM();
+}
+
+function pickTab(applied){
+  const order = ["update_deal_stage","create_deal_implicit","create_person","create_org","next_action","log_interaction","relationship_signal"];
+  const map = {update_deal_stage:"Deals",create_deal_implicit:"Deals",create_person:"People",create_org:"Orgs",next_action:"Tasks",log_interaction:"Activity",relationship_signal:"People"};
+  for(const t of order){ if(applied.some(m=>m.type===t)) return map[t]; }
+  return state.activeTab;
+}
+
+/* ---------- CRM panel ---------- */
+const TABS = ["Deals","People","Orgs","Activity","Tasks"];
+function renderTabs(){
+  const counts = {Deals:state.crm.deals.length, People:state.crm.people.length, Orgs:state.crm.orgs.length, Activity:state.crm.activity.length, Tasks:state.crm.tasks.length};
+  $("#tabs").innerHTML = TABS.map(t=>`<button class="tab${t===state.activeTab?" on":""}" data-tab="${t}">${t}<span class="n">${counts[t]}</span></button>`).join("");
+  $("#tabs").querySelectorAll(".tab").forEach(b=>b.onclick=()=>{ state.activeTab=b.dataset.tab; renderTabs(); renderCRM(); });
+}
+
+function renderCRM(){
+  const c = state.crm; const body=$("#crm-body"); let html="";
+  const fresh = r => r.fresh ? `<span class="badge-fresh">updated just now</span>` : "";
+  if(state.activeTab==="Deals"){
+    html = c.deals.map(d=>`<div class="rec${d.fresh?" fresh":""}">${fresh(d)}<div class="name">${esc(d.name)}</div>
+      <div class="sub">${d.prevStage&&d.fresh?`<span class="stage-chip">${esc(d.prevStage)}</span> <span class="stage-arrow">→</span> `:""}<span class="stage-chip">${esc(d.stage)}</span></div>
+      <div class="meta">history: ${d.history.map(esc).join(" → ")}</div>
+      ${d.conflict?`<div class="conflict">⚠ ${esc(d.conflict)}</div>`:""}</div>`).join("") || `<div class="empty">No deals yet.</div>`;
+  } else if(state.activeTab==="People"){
+    html = c.people.map(p=>`<div class="rec${p.fresh?" fresh":""}">${fresh(p)}<div class="name">${esc(p.name)}</div>
+      <div class="sub">${esc([p.title,p.org].filter(Boolean).join(" · "))}</div>
+      <div class="meta">${esc([p.email,p.role].filter(Boolean).join(" · "))}${p.note?" · "+esc(p.note):""}</div>
+      ${(p.signals||[]).map(s=>`<span class="signal-chip signal-${esc(s.direction)}">${esc(s.direction)} · ${esc(s.type)}</span>`).join(" ")}</div>`).join("") || `<div class="empty">No people yet.</div>`;
+  } else if(state.activeTab==="Orgs"){
+    html = c.orgs.map(o=>`<div class="rec${o.fresh?" fresh":""}">${fresh(o)}<div class="name">${esc(o.name)}</div>
+      <div class="sub">${esc([o.type,o.sector,o.stage].filter(Boolean).join(" · "))}</div></div>`).join("") || `<div class="empty">No organizations yet.</div>`;
+  } else if(state.activeTab==="Activity"){
+    html = c.activity.map(a=>`<div class="rec${a.fresh?" fresh":""}">${fresh(a)}<div class="sub">${esc(a.summary)}</div>
+      <div class="meta">${esc([a.channel,a.date,(a.participants||[]).join(", ")].filter(Boolean).join(" · "))}</div></div>`).join("") || `<div class="empty">No activity yet.</div>`;
+  } else {
+    html = c.tasks.map(t=>`<div class="rec${t.fresh?" fresh":""}">${fresh(t)}<div class="name">${esc(t.action)}</div>
+      <div class="meta">${esc(["owner: "+(t.owner||"—"), t.due?("due: "+t.due):null, t.deal?("deal: "+t.deal):null].filter(Boolean).join(" · "))}</div></div>`).join("") || `<div class="empty">No tasks yet. Accepted next actions land here.</div>`;
+  }
+  body.innerHTML = html;
+}
+
+/* ---------- Wiring ---------- */
+$("#btn-extract").onclick = extract;
+$("#btn-apply").onclick = applyUpdates;
+$("#mode-mock").onclick = ()=>{ state.mode="mock"; $("#mode-mock").classList.add("on"); $("#mode-live").classList.remove("on"); };
+$("#mode-live").onclick = ()=>{ state.mode="live"; $("#mode-live").classList.add("on"); $("#mode-mock").classList.remove("on"); toast("Live mode calls /.netlify/functions/extract — requires the deployed function and API key."); };
+
+init();
+</script>
+</body>
+</html>
