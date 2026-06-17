@@ -54,4 +54,4 @@ Clean SaaS neutral: white/near-white surfaces, slate text, single indigo accent,
 - No persistence, no auth. CRM state is in-memory per session — refresh resets. (README notes this as deliberate demo scope.)
 
 ## Out of scope (deliberately)
-Real Affinity integration, auth, persistence, mobile layout, multi-deal pipelines, attachment parsing. Each appears in the README's "what I'd build next" section instead.
+Actual integrations, auth, persistence, mobile layout, multi-deal pipelines, attachment parsing. Each appears in the README's "what I'd build next" section instead.
